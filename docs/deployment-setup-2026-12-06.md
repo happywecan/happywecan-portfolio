@@ -40,6 +40,10 @@
 
 ## 待完成與驗證
 
+Cloudflare DNS 盤點：`api`、`angelo` 目前仍指向舊 IP `136.113.215.22`；根網域與 `www` 指向 Render；`noledge`、`rag` 是獨立 Tunnel。MX、SPF、DKIM 與 Google 驗證紀錄不屬於本次 API／前端切換，先保留。此盤點未刪除或改動 DNS。
+
+API HTTPS：Cloudflare Origin CA 憑證已由使用者以 VM CSR 簽發，VM 上核對網域、私鑰、公鑰、效期與官方 Origin CA 根憑證均通過。憑證在 `/opt/portfolio/tls/api.crt`（root `0644`），私鑰留在 `/opt/portfolio/tls/api.key`（root `0600`）。Nginx／Compose 已部署監聽 443；防火牆 `portfolio-cloudflare-https` 只允許 Cloudflare IPv4 來源進入。VM 本機以正式主機名稱和 Cloudflare 根憑證進行 HTTPS 請求，HTTP 200、TLS 驗證代碼 0。憑證到期日為 2041-12-02 08:45 UTC，須自行追蹤。尚待確認 Cloudflare SSL 模式、替換 `api` DNS 與外部驗證；維持 Full (strict)，不使用 Flexible。
+
 1. Atlas 費用先依使用者指定的 M0 免費假設估算，層級仍待在 Atlas 後台核對。正式連線及 VM 設定已驗證；仍須確認舊服務的上傳圖片來源與遷移方式，並在方便時輪替曾出現在聊天中的資料庫使用者密碼。
 2. Vercel 空專案與正式環境變數已就緒；API 已在 VM 本機可用。仍須連接 GitHub 倉庫、檢查第一次前端部署，再加入 `angelo.happywecan.com` 網域並切換 Cloudflare DNS，確認外部可用。
 3. 審核並推送部署檔，再手動執行一次 GitHub Actions workflow，驗證無金鑰自動部署。API 的手動初次部署已通過，但 Actuator readiness 仍顯示 `DOWN`；目前以實際資料讀取端點作容器健康檢查。外部 API 與前端驗證通過後，再評估開啟 push 自動部署。

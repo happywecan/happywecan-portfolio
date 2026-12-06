@@ -25,8 +25,11 @@ services:
     restart: unless-stopped
     ports:
       - "80:80"
+      - "443:443"
     volumes:
       - ./docs/nginx-vm.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./tls/api.crt:/etc/nginx/tls/api.crt:ro
+      - ./tls/api.key:/etc/nginx/tls/api.key:ro
     depends_on:
       backend:
         condition: service_healthy
