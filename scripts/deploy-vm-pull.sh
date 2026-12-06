@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-cd /home/Angelo/angelo20011016.github.io
+cd /opt/portfolio
 
 export IMAGE_TAG="${IMAGE_TAG:-main}"
 
@@ -15,7 +15,7 @@ if [ -z "$TOKEN" ]; then
   exit 1
 fi
 
-echo "$TOKEN" | sudo docker login -u oauth2accesstoken --password-stdin https://asia-east1-docker.pkg.dev
+echo "$TOKEN" | sudo docker login -u oauth2accesstoken --password-stdin https://us-central1-docker.pkg.dev
 
 sudo install -d -o 10001 -g 10001 static/uploads
 sudo chown -R 10001:10001 static/uploads

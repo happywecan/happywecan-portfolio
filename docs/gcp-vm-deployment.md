@@ -1,6 +1,8 @@
 # GCP VM Deployment
 
-This is the current production deployment path for the site.
+> Historical deployment reference for the old GCP project. The new-account rebuild uses a split frontend/API plan; see [the migration log](gcp-new-account-rebuild-log.md). Do not run these old-project commands against the new project.
+
+This describes the previous production deployment path for the site.
 
 ## Current production architecture
 

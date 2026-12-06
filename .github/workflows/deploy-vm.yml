@@ -1,9 +1,10 @@
 name: Deploy VM
 
 on:
-  push:
-    branches:
-      - main
+  # Re-enable push only after the first manual deployment and health checks pass.
+  # push:
+  #   branches:
+  #     - main
   workflow_dispatch:
 
 concurrency:
@@ -11,14 +12,14 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  PROJECT_ID: focal-freedom-473403-f8
-  REGION: asia-east1
-  VM_NAME: happywecan-vm
+  PROJECT_ID: angelo-portfolio-2026-1206
+  REGION: us-central1
+  VM_NAME: angelo-portfolio-vm
   VM_ZONE: us-central1-a
 
 jobs:
   deploy:
-    name: Build and deploy
+    name: Build and deploy API
     runs-on: ubuntu-latest
 
     permissions:
@@ -30,10 +31,12 @@ jobs:
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
 
       - name: Authenticate to Google Cloud
+        # Repository variables GCP_WORKLOAD_IDENTITY_PROVIDER and
+        # GCP_DEPLOY_SERVICE_ACCOUNT point to the new project's keyless identity.
         uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
         with:
-          workload_identity_provider: projects/193468143671/locations/global/workloadIdentityPools/github-actions/providers/happywecan-portfolio
-          service_account: github-actions-deployer@focal-freedom-473403-f8.iam.gserviceaccount.com
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
 
       - name: Set up gcloud
         uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
@@ -54,17 +57,6 @@ jobs:
           docker push ${REGION}-docker.pkg.dev/${PROJECT_ID}/happywecan/happywecan-api:${GITHUB_SHA}
           docker push ${REGION}-docker.pkg.dev/${PROJECT_ID}/happywecan/happywecan-api:main
 
-      - name: Build and push frontend image
-        run: |
-          docker build \
-            -f frontend/Dockerfile \
-            --build-arg NEXT_PUBLIC_API_URL=https://api.happywecan.com \
-            -t ${REGION}-docker.pkg.dev/${PROJECT_ID}/happywecan/happywecan-frontend:${GITHUB_SHA} \
-            -t ${REGION}-docker.pkg.dev/${PROJECT_ID}/happywecan/happywecan-frontend:main \
-            ./frontend
-          docker push ${REGION}-docker.pkg.dev/${PROJECT_ID}/happywecan/happywecan-frontend:${GITHUB_SHA}
-          docker push ${REGION}-docker.pkg.dev/${PROJECT_ID}/happywecan/happywecan-frontend:main
-
       - name: Copy deployment files to VM
         run: |
           gcloud compute scp docker-compose.vm-pull.yml \
@@ -82,7 +74,7 @@ jobs:
           gcloud compute ssh ${VM_NAME} \
             --zone=${VM_ZONE} \
             --tunnel-through-iap \
-            --command="sudo cp /tmp/docker-compose.vm-pull-${GITHUB_SHA}.yml /home/Angelo/angelo20011016.github.io/docker-compose.vm-pull.yml && sudo cp /tmp/nginx-vm-${GITHUB_SHA}.conf /home/Angelo/angelo20011016.github.io/docs/nginx-vm.conf && sudo chown Angelo:Angelo /home/Angelo/angelo20011016.github.io/docker-compose.vm-pull.yml /home/Angelo/angelo20011016.github.io/docs/nginx-vm.conf"
+            --command="sudo install -d /opt/portfolio/docs /opt/portfolio/static/uploads && sudo cp /tmp/docker-compose.vm-pull-${GITHUB_SHA}.yml /opt/portfolio/docker-compose.vm-pull.yml && sudo cp /tmp/nginx-vm-${GITHUB_SHA}.conf /opt/portfolio/docs/nginx-vm.conf"
 
       - name: Deploy on VM
         run: |
@@ -96,4 +88,4 @@ jobs:
           gcloud compute ssh ${VM_NAME} \
             --zone=${VM_ZONE} \
             --tunnel-through-iap \
-            --command="sudo sh -lc 'cd /home/Angelo/angelo20011016.github.io && for i in \$(seq 1 12); do docker compose -f docker-compose.vm-pull.yml exec -T nginx wget -qO- http://backend:8080/actuator/health/readiness && exit 0; sleep 5; done; exit 1'"
+            --command="sudo sh -lc 'cd /opt/portfolio && for i in \$(seq 1 12); do docker compose -f docker-compose.vm-pull.yml exec -T nginx wget -qO /dev/null http://backend:8080/api/portfolio && exit 0; sleep 5; done; exit 1'"
